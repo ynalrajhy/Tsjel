@@ -39,10 +39,15 @@ if (typeof window !== "undefined") window.addEventListener("popstate", () => (de
 
 export function navigate(r: Route, replace = false) {
   const h = href(r);
-  if (replace) history.replaceState(null, "", h);
-  else {
-    history.pushState(null, "", h);
-    depth++;
+  try {
+    if (replace) history.replaceState(null, "", h);
+    else {
+      history.pushState(null, "", h);
+      depth++;
+    }
+  } catch {
+    // Some embedded/sandboxed browsers block history changes: fall back to plain hash.
+    location.hash = h;
   }
   window.dispatchEvent(new HashChangeEvent("hashchange"));
 }

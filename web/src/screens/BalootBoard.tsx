@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { BalootGame, TeamIndex } from "../games/types";
-import { BALOOT_TARGET, balootNeedsBuyer, balootRows, balootTotals, balootWinner } from "../games/baloot";
+import { BALOOT_BIG_ROUND, BALOOT_TARGET, balootNeedsBuyer, balootRows, balootTotals, balootWinner } from "../games/baloot";
 import { Header } from "../components/Header";
 import { ScoreTable } from "../components/ScoreTable";
 import { TeamTotals } from "../components/TeamTotals";
@@ -21,7 +21,7 @@ import { SoundMenuItem } from "../components/SoundMenuItem";
 export function BalootBoard({ game }: { game: BalootGame }) {
   const { t, lang } = useT();
   const [inputs, setInputs] = useState(["", ""]);
-  const [sheet, setSheet] = useState<null | "penalty" | "menu" | "undo" | "end" | "delete" | "buyer" | { row: number }>(null);
+  const [sheet, setSheet] = useState<null | "penalty" | "menu" | "undo" | "end" | "delete" | "buyer" | "big" | { row: number }>(null);
   /** Points waiting for the "who bought?" answer when they would leave both teams tied above 152. */
   const [pending, setPending] = useState<[number, number] | null>(null);
   const close = () => setSheet(null);
@@ -50,13 +50,26 @@ export function BalootBoard({ game }: { game: BalootGame }) {
     }
     const points: [number, number] = [Math.max(0, a), Math.max(0, b)];
     (document.activeElement as HTMLElement | null)?.blur();
+    // A typo like 160 instead of 16 would end the game at once, so ask first.
+    if (Math.max(...points) > BALOOT_BIG_ROUND) {
+      setPending(points);
+      setSheet("big");
+      return;
+    }
+    save(points);
+  };
+
+  /** Save the round, first asking "who bought?" if it leaves both teams tied at 152 or more. */
+  const save = (points: [number, number]) => {
     if (balootNeedsBuyer(game, points)) {
       setPending(points);
       setSheet("buyer");
       return;
     }
     addRound<BalootGame>(game.id, { kind: "score", points });
+    setPending(null);
     setInputs(["", ""]);
+    close();
   };
 
   const saveWithBuyer = (buyer: TeamIndex) => {
@@ -156,6 +169,14 @@ export function BalootBoard({ game }: { game: BalootGame }) {
           ))}
         </div>
         <p className="muted small center">{t("penaltyBalootHint")}</p>
+      </Sheet>
+
+      <Sheet open={sheet === "big"} onClose={() => { setPending(null); close(); }}>
+        <p className="confirm-msg">{t("bigRoundQ", { a: pending?.[0] ?? 0, b: pending?.[1] ?? 0 })}</p>
+        <div className="row gap">
+          <button className="btn ghost grow" onClick={() => { setPending(null); close(); }}>{t("fixIt")}</button>
+          <button className="btn primary grow" onClick={() => pending && save(pending)}>{t("yesSave")}</button>
+        </div>
       </Sheet>
 
       <Sheet open={sheet === "buyer"} onClose={() => { setPending(null); close(); }} title={t("whoBought")}>

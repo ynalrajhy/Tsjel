@@ -1,6 +1,8 @@
 import type { BalootGame, BalootRound, ScoreRow } from "./types";
 
 export const BALOOT_TARGET = 152;
+/** A round above this for one team is unusual (a normal round is 16 or 26 plus projects): ask before saving. */
+export const BALOOT_BIG_ROUND = 100;
 
 export function balootRoundDeltas(round: BalootRound): [number, number] {
   if (round.kind === "score") return [round.points[0], round.points[1]];

@@ -21,8 +21,11 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put("./index.html", copy));
+          if (res.ok) {
+            const copy = res.clone();
+            const html = res.clone();
+            event.waitUntil(caches.open(CACHE).then((c) => c.put("./index.html", copy)).then(() => html.text()).then(pruneOldAssets).catch(() => {}));
+          }
           return res;
         })
         .catch(() => caches.match("./index.html")),
@@ -44,3 +47,23 @@ self.addEventListener("fetch", (event) => {
     ),
   );
 });
+
+/**
+ * Every update gets new file names in assets/, and the old ones would stay on the phone forever.
+ * Keep only the files the new page uses (its JS/CSS, and the fonts its CSS points to).
+ * If anything is unclear (a CSS file not cached yet), delete nothing.
+ */
+async function pruneOldAssets(html) {
+  const names = (text) => new Set((text.match(/assets\/[^"')\s?#]+/g) || []).map((p) => p.slice("assets/".length)));
+  const keep = names(html);
+  if (keep.size === 0) return;
+  const cache = await caches.open(CACHE);
+  const keys = await cache.keys();
+  const byName = new Map(keys.filter((k) => new URL(k.url).pathname.includes("/assets/")).map((k) => [new URL(k.url).pathname.split("/assets/").pop(), k]));
+  for (const css of [...keep].filter((n) => n.endsWith(".css"))) {
+    const hit = byName.get(css) && (await cache.match(byName.get(css)));
+    if (!hit) return; // new CSS not cached yet: can't tell which fonts it needs
+    for (const n of names((await hit.text()).replace(/url\(\.?\/?/g, "url(assets/"))) keep.add(n);
+  }
+  await Promise.all([...byName].filter(([n]) => !keep.has(n)).map(([, k]) => cache.delete(k)));
+}

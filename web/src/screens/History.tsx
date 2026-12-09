@@ -1,4 +1,7 @@
+import { useRef } from "react";
 import { useAppState } from "../lib/store";
+import { downloadBackup, restoreBackup } from "../lib/backup";
+import { toast } from "../components/Toast";
 import { navigate } from "../lib/router";
 import { useT } from "../lib/useT";
 import { gameSummary } from "../lib/gameText";
@@ -10,6 +13,14 @@ import { playedRounds } from "../games/dealer";
 export function History() {
   const { t, lang } = useT();
   const { games } = useAppState();
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const onFile = async (file: File | undefined) => {
+    if (!file) return;
+    const n = restoreBackup(await file.text());
+    toast(n === null ? t("restoreBad") : n === 0 ? t("restoreNothing") : t("restored", { n }));
+    if (fileInput.current) fileInput.current.value = "";
+  };
   const done = games.filter((g) => g.finishedAt).sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0));
 
   return (
@@ -43,6 +54,14 @@ export function History() {
           })}
         </div>
       )}
+      <section className="backup">
+        <p className="muted small center">{t("backupHint")}</p>
+        <div className="row gap">
+          <button className="btn ghost grow" onClick={downloadBackup} disabled={games.length === 0}>{t("backup")}</button>
+          <button className="btn ghost grow" onClick={() => fileInput.current?.click()}>{t("restore")}</button>
+        </div>
+        <input ref={fileInput} type="file" accept="application/json,.json" hidden onChange={(e) => onFile(e.target.files?.[0])} />
+      </section>
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { ConfirmSheet } from "./Sheet";
 import { HistoryIcon, ShareIcon, TrophyIcon, UndoIcon } from "./Icons";
 import { useT } from "../lib/useT";
 import { navigate } from "../lib/router";
@@ -10,15 +12,18 @@ export interface Standing {
 
 /** The "game finished" card: winner, final scores, and what to do next. */
 export function GameOver({
-  standings, winnerCount, onShare, onRematch, onReopen,
+  standings, winnerCount, onShare, onRematch, onReopen, reopenRemovesRound = false,
 }: {
   standings: Standing[]; // already sorted best → worst
   winnerCount: number; // how many share first place
   onShare: () => void;
   onRematch: () => void;
   onReopen: () => void;
+  /** True when reopening deletes the last round (the game was won, not ended by hand): ask first. */
+  reopenRemovesRound?: boolean;
 }) {
   const { t } = useT();
+  const [askReopen, setAskReopen] = useState(false);
   const winners = standings.slice(0, winnerCount);
   return (
     <section className="gameover">
@@ -30,7 +35,7 @@ export function GameOver({
       <ol className="standings">
         {standings.map((s, i) => (
           <li key={i} className={i < winnerCount ? "first" : ""}>
-            <span className="place">{i + 1}</span>
+            <span className="place">{standings.findIndex((x) => x.score === s.score) + 1}</span>
             <span className="name" style={s.color ? { color: s.color } : undefined}>{s.name}</span>
             <span className="score">{s.score}</span>
           </li>
@@ -42,8 +47,9 @@ export function GameOver({
           <button className="btn ghost grow" onClick={onShare}><ShareIcon width={18} height={18} /> {t("share")}</button>
           <button className="btn ghost grow" onClick={() => navigate({ name: "home" })}><HistoryIcon width={18} height={18} /> {t("home")}</button>
         </div>
-        <button className="link-btn" onClick={onReopen}><UndoIcon width={16} height={16} /> {t("resume")}</button>
+        <button className="link-btn" onClick={() => (reopenRemovesRound ? setAskReopen(true) : onReopen())}><UndoIcon width={16} height={16} /> {t("resume")}</button>
       </div>
+      <ConfirmSheet open={askReopen} onClose={() => setAskReopen(false)} onConfirm={onReopen} message={t("reopenQ")} confirmLabel={t("resume")} cancelLabel={t("cancel")} />
     </section>
   );
 }

@@ -66,8 +66,12 @@ export function newId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
 
+/**
+ * Add a new game. Unfinished games with no rounds at all are dropped at the same time:
+ * they are games someone opened and left, and they only clutter the home screen.
+ */
 export function addGame(game: Game) {
-  setState((s) => ({ ...s, games: [game, ...s.games] }));
+  setState((s) => ({ ...s, games: [game, ...s.games.filter((g) => g.finishedAt || g.rounds.length > 0)] }));
 }
 
 export function updateGame<G extends Game>(id: string, fn: (g: G) => G) {

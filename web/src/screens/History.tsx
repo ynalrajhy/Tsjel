@@ -5,6 +5,7 @@ import { gameSummary } from "../lib/gameText";
 import { formatDate } from "../lib/format";
 import { Header } from "../components/Header";
 import { TrophyIcon } from "../components/Icons";
+import { playedRounds } from "../games/dealer";
 
 export function History() {
   const { t, lang } = useT();
@@ -28,7 +29,7 @@ export function History() {
               <button key={g.id} className="history-item" onClick={() => navigate({ name: "game", id: g.id })}>
                 <div className="resume-top">
                   <strong>{t(`game.${g.type}`)}</strong>
-                  <span className="muted small">{formatDate(g.finishedAt ?? g.createdAt, lang)} · {t("roundsPlayed", { n: g.rounds.length })}</span>
+                  <span className="muted small">{formatDate(g.finishedAt ?? g.createdAt, lang)} · {t("roundsPlayed", { n: playedRounds(g) })}</span>
                 </div>
                 <div className="resume-scores">
                   {s.names.map((n, i) => (

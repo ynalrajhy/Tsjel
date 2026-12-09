@@ -195,8 +195,8 @@ p { margin: 0; }
 .st-cell { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
 .st-total { font-weight: 700; font-size: 1.12rem; }
 .st-delta { font-size: 0.75rem; font-weight: 600; direction: ltr; }
-.st-delta.up { color: var(--success); }
-.st-delta.down { color: var(--danger); }
+.st-delta.good { color: var(--success); }
+.st-delta.bad { color: var(--danger); }
 .st-delta.zero { color: var(--line); }
 .st-label { grid-column: 1 / -1; font-size: 0.72rem; color: var(--muted); margin-block-start: 2px; }
 .score-table.tight .st-total { font-size: 0.98rem; }

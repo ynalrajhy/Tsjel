@@ -8,7 +8,7 @@ import { useT } from "../lib/useT";
  * and what changed this round small. Tap a row to see/delete it.
  */
 export function ScoreTable({
-  columns, rows, labels, onRowTap, colors, penaltyRows,
+  columns, rows, labels, onRowTap, colors, penaltyRows, lowerIsBetter = false,
 }: {
   columns: string[];
   rows: ScoreRow[];
@@ -16,6 +16,8 @@ export function ScoreTable({
   onRowTap?: (index: number) => void;
   colors?: string[];
   penaltyRows?: boolean[];
+  /** Hand: a lower score is better, so a minus is good news (green) and a plus is bad (red). */
+  lowerIsBetter?: boolean;
 }) {
   const { t } = useT();
   const endRef = useRef<HTMLDivElement>(null);
@@ -50,7 +52,7 @@ export function ScoreTable({
             {r.totals.map((tot, c) => (
               <span key={c} className="st-cell">
                 <span className="st-total">{tot}</span>
-                <span className={`st-delta ${r.deltas[c] > 0 ? "up" : r.deltas[c] < 0 ? "down" : "zero"}`}>
+                <span className={`st-delta ${deltaTone(r.deltas[c], lowerIsBetter)}`}>
                   {r.deltas[c] === 0 ? "·" : signed(r.deltas[c])}
                 </span>
               </span>
@@ -62,4 +64,10 @@ export function ScoreTable({
       </div>
     </div>
   );
+}
+
+/** "good" (green), "bad" (red) or "zero" for one change in the table. */
+function deltaTone(delta: number, lowerIsBetter: boolean): "good" | "bad" | "zero" {
+  if (delta === 0) return "zero";
+  return delta > 0 !== lowerIsBetter ? "good" : "bad";
 }

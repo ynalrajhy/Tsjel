@@ -51,7 +51,7 @@ export function Home() {
         <section className="home-section">
           <h2 className="section-title">{t("continueGames")}</h2>
           <div className="resume-list">
-            {open.slice(0, 4).map((g) => {
+            {open.map((g) => {
               const s = gameSummary(g);
               return (
                 <button key={g.id} className="resume-card" onClick={() => navigate({ name: "game", id: g.id })}>

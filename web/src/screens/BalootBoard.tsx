@@ -13,15 +13,10 @@ import { TEAM_COLORS } from "../lib/colors";
 import { addRound, finishGame, reopenGame, rematch, removeRound, shareResult, setDealer, unfinishGame } from "../lib/gameActions";
 import { deleteGame } from "../lib/store";
 import { navigate } from "../lib/router";
-import { signed } from "../lib/format";
+import { cleanDigits, parseDigits, signed } from "../lib/format";
 import { currentDealer } from "../games/dealer";
 import { useCelebrate } from "../lib/useCelebrate";
 import { SoundMenuItem } from "../components/SoundMenuItem";
-
-const toNum = (s: string) => {
-  const n = parseInt(s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))), 10);
-  return Number.isFinite(n) ? n : 0;
-};
 
 export function BalootBoard({ game }: { game: BalootGame }) {
   const { t, lang } = useT();
@@ -44,8 +39,8 @@ export function BalootBoard({ game }: { game: BalootGame }) {
   const labels = game.rounds.map((r) => (r.kind === "penalty" ? `${t("addPenalty")} · ${game.teams[r.team]}` : null));
 
   const submit = () => {
-    const a = toNum(inputs[0]);
-    const b = toNum(inputs[1]);
+    const a = parseDigits(inputs[0]);
+    const b = parseDigits(inputs[1]);
     if (a <= 0 && b <= 0) {
       toast(t("needPoints"));
       firstInput.current?.focus();
@@ -81,6 +76,7 @@ export function BalootBoard({ game }: { game: BalootGame }) {
           onShare={() => shareResult(game, lang)}
           onRematch={() => rematch(game)}
           onReopen={() => (winner !== null ? reopenGame(game) : unfinishGame(game.id))}
+          reopenRemovesRound={winner !== null}
         />
       )}
 
@@ -103,12 +99,11 @@ export function BalootBoard({ game }: { game: BalootGame }) {
                 <input
                   ref={i === 0 ? firstInput : undefined}
                   inputMode="numeric"
-                  pattern="[0-9٠-٩]*"
-                  placeholder="0"
+                                    placeholder="0"
                   value={inputs[i]}
                   onChange={(e) => {
                     const next = [...inputs];
-                    next[i] = e.target.value.replace(/[^0-9٠-٩]/g, "").slice(0, 4);
+                    next[i] = cleanDigits(e.target.value);
                     setInputs(next);
                   }}
                 />

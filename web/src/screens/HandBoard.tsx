@@ -11,7 +11,7 @@ import { PLAYER_COLORS } from "../lib/colors";
 import { addRound, finishGame, reopenGame, rematch, removeRound, shareResult, setDealer, unfinishGame } from "../lib/gameActions";
 import { deleteGame } from "../lib/store";
 import { navigate } from "../lib/router";
-import { signed } from "../lib/format";
+import { cleanDigits, parseDigits, signed } from "../lib/format";
 import { currentDealer } from "../games/dealer";
 import { useCelebrate } from "../lib/useCelebrate";
 import { SoundMenuItem } from "../components/SoundMenuItem";
@@ -83,6 +83,7 @@ export function HandBoard({ game }: { game: HandGame }) {
           onShare={() => shareResult(game, lang)}
           onRematch={() => rematch(game)}
           onReopen={() => (over ? reopenGame(game) : unfinishGame(game.id))}
+          reopenRemovesRound={over}
         />
       )}
 
@@ -92,6 +93,7 @@ export function HandBoard({ game }: { game: HandGame }) {
         rows={rows}
         labels={labels}
         penaltyRows={game.rounds.map((r) => r.kind === "penalty")}
+        lowerIsBetter
         onRowTap={finished ? undefined : (i) => setSheet({ row: i })}
       />
 
@@ -165,7 +167,7 @@ function HandRoundSheet({ game, onClose, onSave }: { game: HandGame; onClose: ()
             kind: "hand",
             winner,
             handType: type,
-            nzol: nzol.map((v, i) => (i === winner || v.trim() === "" ? null : Math.max(0, parseInt(v, 10) || 0))),
+            nzol: nzol.map((v, i) => (i === winner || v.trim() === "" ? null : parseDigits(v))),
             fromWho: fromWho !== null && fromWho !== winner ? fromWho : null,
           }
         : null;
@@ -208,7 +210,7 @@ function HandRoundSheet({ game, onClose, onSave }: { game: HandGame; onClose: ()
                     value={nzol[i]}
                     onChange={(e) => {
                       const next = [...nzol];
-                      next[i] = e.target.value.replace(/[^0-9]/g, "").slice(0, 4);
+                      next[i] = cleanDigits(e.target.value);
                       setNzol(next);
                     }}
                   />

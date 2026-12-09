@@ -77,6 +77,7 @@ export function KoutBoard({ game }: { game: KoutGame }) {
           onShare={() => shareResult(game, lang)}
           onRematch={() => rematch(game)}
           onReopen={() => (winner !== null ? reopenGame(game) : unfinishGame(game.id))}
+          reopenRemovesRound={winner !== null}
         />
       )}
 

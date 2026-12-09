@@ -357,3 +357,16 @@ p { margin: 0; }
 .tt-score, .pt-score, .st-total, .st-delta, .preview-cell strong, .resume-scores b, .standings .score, .stepper-value, .big-number {
   direction: ltr; unicode-bidi: isolate;
 }
+
+/* ===== Dealer badge ===== */
+.tt-card, .pt-card { position: relative; }
+.dealer-badge {
+  position: absolute; inset-block-start: -9px; inset-inline-start: 50%; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  padding: 2px 9px 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+  background: var(--gold); color: #1d140d; box-shadow: 0 2px 6px color-mix(in srgb, var(--gold) 45%, transparent);
+  animation: badge-in 0.3s ease-out;
+}
+[dir="rtl"] .dealer-badge { transform: translateX(50%); }
+@keyframes badge-in { from { opacity: 0; translate: 0 -4px; } }
+.pt-card { padding-block-start: 12px; }

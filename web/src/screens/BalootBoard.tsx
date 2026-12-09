@@ -10,10 +10,13 @@ import { FlagIcon, MoreIcon, TrashIcon, UndoIcon } from "../components/Icons";
 import { toast } from "../components/Toast";
 import { useT } from "../lib/useT";
 import { TEAM_COLORS } from "../lib/colors";
-import { addRound, finishGame, reopenGame, rematch, removeRound, shareResult, unfinishGame } from "../lib/gameActions";
+import { addRound, finishGame, reopenGame, rematch, removeRound, shareResult, setDealer, unfinishGame } from "../lib/gameActions";
 import { deleteGame } from "../lib/store";
 import { navigate } from "../lib/router";
 import { signed } from "../lib/format";
+import { currentDealer } from "../games/dealer";
+import { useCelebrate } from "../lib/useCelebrate";
+import { SoundMenuItem } from "../components/SoundMenuItem";
 
 const toNum = (s: string) => {
   const n = parseInt(s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))), 10);
@@ -31,6 +34,8 @@ export function BalootBoard({ game }: { game: BalootGame }) {
   const totals = balootTotals(game);
   const winner = balootWinner(game);
   const finished = !!game.finishedAt;
+  useCelebrate(finished);
+  const dealer = finished ? null : currentDealer(game);
 
   useEffect(() => {
     if (winner !== null && !finished) finishGame(game.id);
@@ -67,7 +72,7 @@ export function BalootBoard({ game }: { game: BalootGame }) {
           </>
         }
       />
-      <TeamTotals teams={game.teams} totals={totals} target={BALOOT_TARGET} colors={TEAM_COLORS} />
+      <TeamTotals teams={game.teams} totals={totals} target={BALOOT_TARGET} colors={TEAM_COLORS} dealer={dealer} onDealerTap={() => dealer !== null && setDealer(game, dealer === 0 ? 1 : 0)} />
 
       {finished && (
         <GameOver
@@ -122,6 +127,7 @@ export function BalootBoard({ game }: { game: BalootGame }) {
           {!finished && game.rounds.length > 0 && (
             <button className="menu-item" onClick={() => setSheet("end")}><FlagIcon /> {t("endGame")}</button>
           )}
+          <SoundMenuItem />
           <button className="menu-item danger" onClick={() => setSheet("delete")}><TrashIcon /> {t("deleteGame")}</button>
         </div>
       </Sheet>

@@ -8,10 +8,14 @@ import { ConfirmSheet, Sheet } from "../components/Sheet";
 import { FlagIcon, MoreIcon, PlusIcon, TrashIcon, UndoIcon } from "../components/Icons";
 import { useT } from "../lib/useT";
 import { PLAYER_COLORS } from "../lib/colors";
-import { addRound, finishGame, reopenGame, rematch, removeRound, shareResult, unfinishGame } from "../lib/gameActions";
+import { addRound, finishGame, reopenGame, rematch, removeRound, shareResult, setDealer, unfinishGame } from "../lib/gameActions";
 import { deleteGame } from "../lib/store";
 import { navigate } from "../lib/router";
 import { signed } from "../lib/format";
+import { currentDealer } from "../games/dealer";
+import { useCelebrate } from "../lib/useCelebrate";
+import { SoundMenuItem } from "../components/SoundMenuItem";
+import { DealerBadge } from "../components/DealerBadge";
 
 export function HandBoard({ game }: { game: HandGame }) {
   const { t, lang } = useT();
@@ -23,6 +27,8 @@ export function HandBoard({ game }: { game: HandGame }) {
   const played = handPlayedRounds(game);
   const over = handIsOver(game);
   const finished = !!game.finishedAt;
+  useCelebrate(finished);
+  const dealer = finished ? null : currentDealer(game);
 
   useEffect(() => {
     if (over && !finished) finishGame(game.id);
@@ -63,6 +69,7 @@ export function HandBoard({ game }: { game: HandGame }) {
       <div className="player-totals" style={{ ["--cols" as string]: game.players.length <= 4 ? game.players.length : 3 }}>
         {game.players.map((p, i) => (
           <div key={i} className={`pt-card ${leader === i ? "leading" : ""}`} style={{ ["--team" as string]: PLAYER_COLORS[i] }}>
+            {dealer === i && <DealerBadge onTap={() => setDealer(game, (i + 1) % game.players.length)} />}
             <span className="pt-name">{p}</span>
             <span className="pt-score">{totals[i]}</span>
           </div>
@@ -108,6 +115,7 @@ export function HandBoard({ game }: { game: HandGame }) {
           {!finished && game.rounds.length > 0 && (
             <button className="menu-item" onClick={() => setSheet("end")}><FlagIcon /> {t("endGame")}</button>
           )}
+          <SoundMenuItem />
           <button className="menu-item danger" onClick={() => setSheet("delete")}><TrashIcon /> {t("deleteGame")}</button>
         </div>
       </Sheet>

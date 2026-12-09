@@ -5,8 +5,11 @@ import { shareText } from "./share";
 import { resultText } from "./gameText";
 import { translate, type Lang } from "./i18n";
 import { toast } from "../components/Toast";
+import { dealerStartFor } from "../games/dealer";
+import { tapFeedback } from "./feedback";
 
 export function addRound<G extends Game>(id: string, round: G["rounds"][number]) {
+  tapFeedback();
   updateGame<G>(id, (g) => ({ ...g, rounds: [...g.rounds, round] as G["rounds"] }));
 }
 
@@ -38,4 +41,9 @@ export async function shareResult(game: Game, lang: Lang) {
 /** Re-open a game that was ended by hand (no round removed). */
 export function unfinishGame(id: string) {
   updateGame<Game>(id, (g) => ({ ...g, finishedAt: undefined }));
+}
+
+/** Make `who` the dealer for the current round. */
+export function setDealer(game: Game, who: number) {
+  updateGame<Game>(game.id, (g) => ({ ...g, dealer: dealerStartFor(g, who) }));
 }

@@ -17,6 +17,8 @@ export interface KoutGame {
   /** Score that ends the game. null = no limit (players stop when they want). */
   target: 51 | 101 | null;
   penalty: number;
+  /** Team that dealt the first round (dealing alternates between teams each round). */
+  dealer?: number;
   rounds: KoutRound[];
 }
 
@@ -32,6 +34,8 @@ export interface BalootGame {
   finishedAt?: number;
   teams: [string, string];
   penalty: number;
+  /** Team that dealt the first round. */
+  dealer?: number;
   rounds: BalootRound[];
 }
 
@@ -65,6 +69,8 @@ export interface HandGame {
   players: string[];
   totalRounds: number;
   penalty: number;
+  /** Player who dealt the first round (dealing moves to the next player each round). */
+  dealer?: number;
   rounds: HandRound[];
 }
 

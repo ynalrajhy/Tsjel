@@ -94,6 +94,10 @@ const ar = {
   minutes: "{n} دقيقة",
   viewOnly: "لعبة منتهية",
   resume: "رجّعها",
+  dealer: "يوزع",
+  dealerHint: "اضغط عشان تغيّر الموزع",
+  soundOn: "الصوت: شغّال",
+  soundOff: "الصوت: طافي",
 };
 
 const en: Record<keyof typeof ar, string> = {
@@ -190,6 +194,10 @@ const en: Record<keyof typeof ar, string> = {
   minutes: "{n} min",
   viewOnly: "Finished game",
   resume: "Reopen",
+  dealer: "Deals",
+  dealerHint: "Tap to change the dealer",
+  soundOn: "Sound: on",
+  soundOff: "Sound: off",
 };
 
 export type TKey = keyof typeof ar;

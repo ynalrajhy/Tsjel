@@ -4,7 +4,7 @@ name: Web app
 
 on:
   push:
-    branches: [main, claude/project-thread-cm0rpg]
+    branches: [main]
     paths: ["web/**", ".github/workflows/web.yml"]
   pull_request:
     paths: ["web/**"]

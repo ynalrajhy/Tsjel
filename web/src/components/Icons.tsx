@@ -58,3 +58,13 @@ export const Diamond = (p: P) => (
 export const Club = (p: P) => (
   <svg {...suit} {...p}><circle cx="12" cy="7" r="4" /><circle cx="7" cy="13" r="4" /><circle cx="17" cy="13" r="4" /><path d="M11 13h2l1.5 8h-5z" /></svg>
 );
+/** Two fanned cards: marks who is dealing. */
+export const DealIcon = (p: P) => (
+  <svg {...base} strokeWidth={1.8} {...p}><rect x="4" y="6" width="10" height="14" rx="2" transform="rotate(-12 9 13)" /><rect x="10" y="4" width="10" height="14" rx="2" transform="rotate(10 15 11)" /></svg>
+);
+export const SoundIcon = (p: P) => (
+  <svg {...base} {...p}><path d="M4 9v6h4l5 4V5L8 9H4z" /><path d="M16.5 8.5a5 5 0 010 7" /></svg>
+);
+export const MuteIcon = (p: P) => (
+  <svg {...base} {...p}><path d="M4 9v6h4l5 4V5L8 9H4z" /><path d="M17 9l5 6M22 9l-5 6" /></svg>
+);

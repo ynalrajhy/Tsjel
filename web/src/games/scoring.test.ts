@@ -89,3 +89,26 @@ describe("Hand", () => {
     expect(handRanking(g)).toEqual([1, 2, 0]);
   });
 });
+
+import { currentDealer, dealerStartFor } from "./dealer";
+
+describe("Dealer", () => {
+  it("alternates teams in Kout and skips penalties", () => {
+    const g = kout({ dealer: 1 });
+    expect(currentDealer(g)).toBe(1);
+    g.rounds.push({ kind: "bid", team: 0, bid: "5", made: true });
+    expect(currentDealer(g)).toBe(0);
+    g.rounds.push({ kind: "penalty", team: 0, points: 10 });
+    expect(currentDealer(g)).toBe(0);
+  });
+
+  it("moves to the next player in Hand and can be changed mid-game", () => {
+    const g = hand({ players: ["A", "B", "C"] });
+    g.rounds.push({ kind: "none" }, { kind: "none" });
+    expect(currentDealer(g)).toBe(2);
+    g.dealer = dealerStartFor(g, 0);
+    expect(currentDealer(g)).toBe(0);
+    g.rounds.push({ kind: "none" });
+    expect(currentDealer(g)).toBe(1);
+  });
+});

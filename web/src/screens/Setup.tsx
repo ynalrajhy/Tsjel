@@ -137,7 +137,7 @@ export function Setup({ type }: { type: GameType }) {
             <h3>{t("penalty")}</h3>
             <Stepper value={penalty} onChange={setPenalty} min={0} max={type === "hand" ? 1000 : 100} step={type === "hand" ? 50 : 5} />
           </div>
-          <p className="muted small">{penalty === 0 ? t("penaltyHint") : type === "hand" ? t("penaltyHandHint") : t("penaltyKoutHint")}</p>
+          <p className="muted small">{penalty === 0 ? t("penaltyHint") : type === "hand" ? t("penaltyHandHint") : type === "baloot" ? t("penaltyBalootHint") : t("penaltyKoutHint")}</p>
         </section>
       </div>
       <div className="controls sticky">

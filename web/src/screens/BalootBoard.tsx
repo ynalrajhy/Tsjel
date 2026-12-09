@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { BalootGame, TeamIndex } from "../games/types";
-import { BALOOT_TARGET, balootRows, balootTotals, balootWinner } from "../games/baloot";
+import { BALOOT_TARGET, balootNeedsBuyer, balootRows, balootTotals, balootWinner } from "../games/baloot";
 import { Header } from "../components/Header";
 import { ScoreTable } from "../components/ScoreTable";
 import { TeamTotals } from "../components/TeamTotals";
@@ -21,7 +21,9 @@ import { SoundMenuItem } from "../components/SoundMenuItem";
 export function BalootBoard({ game }: { game: BalootGame }) {
   const { t, lang } = useT();
   const [inputs, setInputs] = useState(["", ""]);
-  const [sheet, setSheet] = useState<null | "penalty" | "menu" | "undo" | "end" | "delete" | { row: number }>(null);
+  const [sheet, setSheet] = useState<null | "penalty" | "menu" | "undo" | "end" | "delete" | "buyer" | { row: number }>(null);
+  /** Points waiting for the "who bought?" answer when they would leave both teams tied above 152. */
+  const [pending, setPending] = useState<[number, number] | null>(null);
   const close = () => setSheet(null);
   const firstInput = useRef<HTMLInputElement>(null);
 
@@ -46,12 +48,29 @@ export function BalootBoard({ game }: { game: BalootGame }) {
       firstInput.current?.focus();
       return;
     }
-    addRound<BalootGame>(game.id, { kind: "score", points: [Math.max(0, a), Math.max(0, b)] });
-    setInputs(["", ""]);
+    const points: [number, number] = [Math.max(0, a), Math.max(0, b)];
     (document.activeElement as HTMLElement | null)?.blur();
+    if (balootNeedsBuyer(game, points)) {
+      setPending(points);
+      setSheet("buyer");
+      return;
+    }
+    addRound<BalootGame>(game.id, { kind: "score", points });
+    setInputs(["", ""]);
   };
 
-  const finalOrder = totals[0] >= totals[1] ? [0, 1] : [1, 0];
+  const saveWithBuyer = (buyer: TeamIndex) => {
+    if (!pending) return;
+    addRound<BalootGame>(game.id, { kind: "score", points: pending, buyer });
+    setPending(null);
+    setInputs(["", ""]);
+    close();
+  };
+
+  // The rules can pick a winner the scores alone don't show (Baloot tie: the buyer wins).
+  const first = winner ?? (totals[0] >= totals[1] ? 0 : 1);
+  const finalOrder = [first, first === 0 ? 1 : 0];
+  const isTie = winner === null && totals[0] === totals[1];
 
   return (
     <div className="board">
@@ -72,7 +91,7 @@ export function BalootBoard({ game }: { game: BalootGame }) {
       {finished && (
         <GameOver
           standings={finalOrder.map((i) => ({ name: game.teams[i], score: totals[i], color: TEAM_COLORS[i] }))}
-          winnerCount={totals[0] === totals[1] ? 2 : 1}
+          winnerCount={isTie ? 2 : 1}
           onShare={() => shareResult(game, lang)}
           onRematch={() => rematch(game)}
           onReopen={() => (winner !== null ? reopenGame(game) : unfinishGame(game.id))}
@@ -127,7 +146,7 @@ export function BalootBoard({ game }: { game: BalootGame }) {
         </div>
       </Sheet>
 
-      <Sheet open={sheet === "penalty"} onClose={close} title={`${t("whoPenalty")} (−${game.penalty})`}>
+      <Sheet open={sheet === "penalty"} onClose={close} title={`${t("whoPenalty")} (${game.penalty})`}>
         <div className="seg two">
           {([0, 1] as TeamIndex[]).map((i) => (
             <button key={i} className="seg-btn team on" style={{ ["--team" as string]: TEAM_COLORS[i] }}
@@ -136,7 +155,18 @@ export function BalootBoard({ game }: { game: BalootGame }) {
             </button>
           ))}
         </div>
-        <p className="muted small center">{t("penaltyKoutHint")}</p>
+        <p className="muted small center">{t("penaltyBalootHint")}</p>
+      </Sheet>
+
+      <Sheet open={sheet === "buyer"} onClose={() => { setPending(null); close(); }} title={t("whoBought")}>
+        <div className="seg two">
+          {([0, 1] as TeamIndex[]).map((i) => (
+            <button key={i} className="seg-btn team on" style={{ ["--team" as string]: TEAM_COLORS[i] }} onClick={() => saveWithBuyer(i)}>
+              {game.teams[i]}
+            </button>
+          ))}
+        </div>
+        <p className="muted small center">{t("whoBoughtHint")}</p>
       </Sheet>
 
       <ConfirmSheet open={sheet === "undo"} onClose={close} onConfirm={() => removeRound(game.id, game.rounds.length - 1)} message={t("undoQ")} confirmLabel={t("undo")} cancelLabel={t("cancel")} />

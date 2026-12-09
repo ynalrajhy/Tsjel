@@ -1,13 +1,19 @@
 import type { HandGame, HandRound, HandType, ScoreRow } from "./types";
 
-/** In Hand the LOWEST total wins, so good things are negative and bad things positive. */
+/**
+ * In Hand the LOWEST total wins, so good things are negative and bad things positive.
+ * Six levels, each worth double the one before (Yousef's table, Dec 2026):
+ * the winner's minus, what a player who never laid down pays, and the multiplier
+ * for the cards still in hand of a player who did lay down.
+ * The keys are stored in saved games, so they keep their old names; the labels are in i18n.
+ */
 export const HAND_TYPES: Record<HandType, { winner: number; others: number; nzolMultiplier: number }> = {
-  finished: { winner: -30, others: 100, nzolMultiplier: 1 }, // خالصة
-  regular: { winner: -60, others: 200, nzolMultiplier: 2 }, // عادي
-  jokerColored: { winner: -120, others: 400, nzolMultiplier: 4 }, // جوكر / لون
-  oneJokerColored: { winner: -240, others: 800, nzolMultiplier: 8 }, // جوكر + لون
-  twoJokersColored: { winner: -360, others: 1200, nzolMultiplier: 16 }, // جوكرين + لون
-  zat: { winner: -480, others: 1600, nzolMultiplier: 32 }, // زات
+  finished: { winner: -30, others: 100, nzolMultiplier: 1 }, // تخليصة
+  regular: { winner: -60, others: 200, nzolMultiplier: 2 }, // هند عادي
+  jokerColored: { winner: -120, others: 400, nzolMultiplier: 4 }, // هند جيكر
+  oneJokerColored: { winner: -240, others: 800, nzolMultiplier: 8 }, // هند جيكر أو لون
+  twoJokersColored: { winner: -480, others: 1600, nzolMultiplier: 16 }, // جيكرين، أو جيكر ولون
+  zat: { winner: -960, others: 3200, nzolMultiplier: 32 }, // زات
 };
 
 export const HAND_TYPE_ORDER: HandType[] = [

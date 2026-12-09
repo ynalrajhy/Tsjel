@@ -9,10 +9,13 @@ import { ConfirmSheet, Sheet } from "../components/Sheet";
 import { FlagIcon, MoreIcon, TrashIcon, UndoIcon } from "../components/Icons";
 import { useT } from "../lib/useT";
 import { TEAM_COLORS } from "../lib/colors";
-import { addRound, finishGame, reopenGame, rematch, removeRound, shareResult, unfinishGame } from "../lib/gameActions";
+import { addRound, finishGame, reopenGame, rematch, removeRound, shareResult, setDealer, unfinishGame } from "../lib/gameActions";
 import { deleteGame } from "../lib/store";
 import { navigate } from "../lib/router";
 import { signed } from "../lib/format";
+import { currentDealer } from "../games/dealer";
+import { useCelebrate } from "../lib/useCelebrate";
+import { SoundMenuItem } from "../components/SoundMenuItem";
 
 export function KoutBoard({ game }: { game: KoutGame }) {
   const { t, lang } = useT();
@@ -25,6 +28,8 @@ export function KoutBoard({ game }: { game: KoutGame }) {
   const totals = koutTotals(game);
   const winner = koutWinner(game);
   const finished = !!game.finishedAt;
+  useCelebrate(finished);
+  const dealer = finished ? null : currentDealer(game);
 
   // Reaching the target ends the game automatically.
   useEffect(() => {
@@ -63,7 +68,7 @@ export function KoutBoard({ game }: { game: KoutGame }) {
           </>
         }
       />
-      <TeamTotals teams={game.teams} totals={totals} target={game.target} colors={TEAM_COLORS} />
+      <TeamTotals teams={game.teams} totals={totals} target={game.target} colors={TEAM_COLORS} dealer={dealer} onDealerTap={() => dealer !== null && setDealer(game, dealer === 0 ? 1 : 0)} />
 
       {finished && (
         <GameOver
@@ -123,6 +128,7 @@ export function KoutBoard({ game }: { game: KoutGame }) {
           {!finished && game.rounds.length > 0 && (
             <button className="menu-item" onClick={() => setSheet("end")}><FlagIcon /> {t("endGame")}</button>
           )}
+          <SoundMenuItem />
           <button className="menu-item danger" onClick={() => setSheet("delete")}><TrashIcon /> {t("deleteGame")}</button>
         </div>
       </Sheet>

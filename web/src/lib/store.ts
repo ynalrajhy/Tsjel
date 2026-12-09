@@ -9,6 +9,8 @@ import type { Lang } from "./i18n";
 export interface AppState {
   version: 1;
   lang: Lang;
+  /** Win chime on/off. Missing = on. */
+  sound?: boolean;
   games: Game[];
 }
 
@@ -74,6 +76,10 @@ export function updateGame<G extends Game>(id: string, fn: (g: G) => G) {
 
 export function deleteGame(id: string) {
   setState((s) => ({ ...s, games: s.games.filter((g) => g.id !== id) }));
+}
+
+export function setSound(sound: boolean) {
+  setState((s) => ({ ...s, sound }));
 }
 
 export function setLang(lang: Lang) {

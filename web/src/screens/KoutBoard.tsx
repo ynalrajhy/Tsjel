@@ -52,7 +52,10 @@ export function KoutBoard({ game }: { game: KoutGame }) {
 
   const pts = bid ? koutBidPoints(bid) : null;
   const other = team === null ? null : team === 0 ? 1 : 0;
-  const finalOrder = totals[0] >= totals[1] ? [0, 1] : [1, 0];
+  // The rules can pick a winner the scores alone don't show (Baloot tie: the buyer wins).
+  const first = winner ?? (totals[0] >= totals[1] ? 0 : 1);
+  const finalOrder = [first, first === 0 ? 1 : 0];
+  const isTie = winner === null && totals[0] === totals[1];
 
   return (
     <div className="board">
@@ -73,7 +76,7 @@ export function KoutBoard({ game }: { game: KoutGame }) {
       {finished && (
         <GameOver
           standings={finalOrder.map((i) => ({ name: game.teams[i], score: totals[i], color: TEAM_COLORS[i] }))}
-          winnerCount={totals[0] === totals[1] ? 2 : 1}
+          winnerCount={isTie ? 2 : 1}
           onShare={() => shareResult(game, lang)}
           onRematch={() => rematch(game)}
           onReopen={() => (winner !== null ? reopenGame(game) : unfinishGame(game.id))}

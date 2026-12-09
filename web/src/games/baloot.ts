@@ -4,8 +4,9 @@ export const BALOOT_TARGET = 152;
 
 export function balootRoundDeltas(round: BalootRound): [number, number] {
   if (round.kind === "score") return [round.points[0], round.points[1]];
+  // A penalty gives its points to the other team (it does not take them from the team that erred).
   const d: [number, number] = [0, 0];
-  d[round.team] = -round.points;
+  d[round.team === 0 ? 1 : 0] = round.points;
   return d;
 }
 
@@ -24,10 +25,23 @@ export function balootTotals(game: BalootGame): [number, number] {
   return last ? [last.totals[0], last.totals[1]] : [0, 0];
 }
 
-/** First team to reach 152 wins. If both pass 152 the higher score wins; a tie keeps playing. */
+/**
+ * First team to reach 152 wins. If both pass 152 the higher score wins.
+ * If they are tied at 152 or more, the team that bought that round wins;
+ * without a buyer (e.g. the tie came from a penalty) the game keeps going.
+ */
 export function balootWinner(game: BalootGame): 0 | 1 | null {
   const [a, b] = balootTotals(game);
   if (a < BALOOT_TARGET && b < BALOOT_TARGET) return null;
-  if (a === b) return null;
-  return a > b ? 0 : 1;
+  if (a !== b) return a > b ? 0 : 1;
+  const last = game.rounds[game.rounds.length - 1];
+  return last?.kind === "score" && last.buyer !== undefined ? last.buyer : null;
+}
+
+/** True when adding these points would leave both teams tied at 152 or more (so we must ask who bought). */
+export function balootNeedsBuyer(game: BalootGame, points: [number, number]): boolean {
+  const [a, b] = balootTotals(game);
+  const na = a + points[0];
+  const nb = b + points[1];
+  return na === nb && na >= BALOOT_TARGET;
 }

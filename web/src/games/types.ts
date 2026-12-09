@@ -24,7 +24,9 @@ export interface KoutGame {
 
 /* ---------- Baloot ---------- */
 export type BalootRound =
-  | { kind: "score"; points: [number, number] }
+  /** `buyer` is only asked (and saved) when this round leaves both teams tied at 152 or more. */
+  | { kind: "score"; points: [number, number]; buyer?: TeamIndex }
+  /** `team` is the team that made the mistake; the points go to the other team. */
   | { kind: "penalty"; team: TeamIndex; points: number };
 
 export interface BalootGame {

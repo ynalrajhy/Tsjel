@@ -48,10 +48,23 @@ export function koutTotals(game: KoutGame): [number, number] {
   return last ? [last.totals[0], last.totals[1]] : [0, 0];
 }
 
-/** Index of the winning team, or null while the game is still going. */
+/** Reaching this while the other team has nothing wins the game. */
+export const KOUT_SWEEP = 51;
+
+/**
+ * Index of the winning team, or null while the game is still going.
+ * With a target (51 or 101) a team also wins straight away when:
+ * - it reaches 51 while the other team still has nothing (0 or less), or
+ * - it bids and makes بون (9) in the very first round.
+ * With no target ("open") the players stop when they want, so nobody wins automatically.
+ */
 export function koutWinner(game: KoutGame): 0 | 1 | null {
   if (game.target === null) return null;
+  const firstBid = game.rounds.find((r) => r.kind === "bid");
+  if (firstBid && firstBid.kind === "bid" && firstBid.bid === "9" && firstBid.made) return firstBid.team;
   const [a, b] = koutTotals(game);
+  if (a >= KOUT_SWEEP && b <= 0) return 0;
+  if (b >= KOUT_SWEEP && a <= 0) return 1;
   if (a >= game.target && a > b) return 0;
   if (b >= game.target && b > a) return 1;
   return null;

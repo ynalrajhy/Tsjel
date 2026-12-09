@@ -1,6 +1,6 @@
 import type { Game } from "../games/types";
-import { koutTotals } from "../games/kout";
-import { balootTotals } from "../games/baloot";
+import { koutTotals, koutWinner } from "../games/kout";
+import { balootTotals, balootWinner } from "../games/baloot";
 import { handRanking, handTotals } from "../games/hand";
 import { translate, type Lang } from "./i18n";
 
@@ -14,7 +14,8 @@ export function resultText(game: Game, lang: Lang): string {
     return [title, ...lines].join("\n");
   }
   const [a, b] = game.type === "kout" ? koutTotals(game) : balootTotals(game);
-  const lead = a === b ? t("tie") : t("wins", { name: game.teams[a > b ? 0 : 1] });
+  const winner = game.type === "kout" ? koutWinner(game) : balootWinner(game);
+  const lead = winner !== null ? t("wins", { name: game.teams[winner] }) : a === b ? t("tie") : t("wins", { name: game.teams[a > b ? 0 : 1] });
   return `${title}\n${game.teams[0]} ${a} — ${b} ${game.teams[1]}\n${lead}`;
 }
 

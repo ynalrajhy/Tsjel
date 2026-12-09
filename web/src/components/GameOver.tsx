@@ -35,7 +35,7 @@ export function GameOver({
       <ol className="standings">
         {standings.map((s, i) => (
           <li key={i} className={i < winnerCount ? "first" : ""}>
-            <span className="place">{standings.findIndex((x) => x.score === s.score) + 1}</span>
+            <span className="place">{i < winnerCount ? 1 : Math.max(winnerCount, standings.findIndex((x) => x.score === s.score)) + 1}</span>
             <span className="name" style={s.color ? { color: s.color } : undefined}>{s.name}</span>
             <span className="score">{s.score}</span>
           </li>

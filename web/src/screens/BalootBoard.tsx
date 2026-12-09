@@ -1,0 +1,155 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { BalootGame, TeamIndex } from "../games/types";
+import { BALOOT_TARGET, balootRows, balootTotals, balootWinner } from "../games/baloot";
+import { Header } from "../components/Header";
+import { ScoreTable } from "../components/ScoreTable";
+import { TeamTotals } from "../components/TeamTotals";
+import { GameOver } from "../components/GameOver";
+import { ConfirmSheet, Sheet } from "../components/Sheet";
+import { FlagIcon, MoreIcon, TrashIcon, UndoIcon } from "../components/Icons";
+import { toast } from "../components/Toast";
+import { useT } from "../lib/useT";
+import { TEAM_COLORS } from "../lib/colors";
+import { addRound, finishGame, reopenGame, rematch, removeRound, shareResult, unfinishGame } from "../lib/gameActions";
+import { deleteGame } from "../lib/store";
+import { navigate } from "../lib/router";
+import { signed } from "../lib/format";
+
+const toNum = (s: string) => {
+  const n = parseInt(s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))), 10);
+  return Number.isFinite(n) ? n : 0;
+};
+
+export function BalootBoard({ game }: { game: BalootGame }) {
+  const { t, lang } = useT();
+  const [inputs, setInputs] = useState(["", ""]);
+  const [sheet, setSheet] = useState<null | "penalty" | "menu" | "undo" | "end" | "delete" | { row: number }>(null);
+  const close = () => setSheet(null);
+  const firstInput = useRef<HTMLInputElement>(null);
+
+  const rows = useMemo(() => balootRows(game), [game]);
+  const totals = balootTotals(game);
+  const winner = balootWinner(game);
+  const finished = !!game.finishedAt;
+
+  useEffect(() => {
+    if (winner !== null && !finished) finishGame(game.id);
+  }, [winner, finished, game.id]);
+
+  const labels = game.rounds.map((r) => (r.kind === "penalty" ? `${t("addPenalty")} · ${game.teams[r.team]}` : null));
+
+  const submit = () => {
+    const a = toNum(inputs[0]);
+    const b = toNum(inputs[1]);
+    if (a <= 0 && b <= 0) {
+      toast(t("needPoints"));
+      firstInput.current?.focus();
+      return;
+    }
+    addRound<BalootGame>(game.id, { kind: "score", points: [Math.max(0, a), Math.max(0, b)] });
+    setInputs(["", ""]);
+    (document.activeElement as HTMLElement | null)?.blur();
+  };
+
+  const finalOrder = totals[0] >= totals[1] ? [0, 1] : [1, 0];
+
+  return (
+    <div className="board">
+      <Header
+        title={t("game.baloot")}
+        subtitle={`${t("target")}: ${BALOOT_TARGET}`}
+        actions={
+          <>
+            {!finished && game.rounds.length > 0 && (
+              <button className="icon-btn" onClick={() => setSheet("undo")} aria-label={t("undo")}><UndoIcon /></button>
+            )}
+            <button className="icon-btn" onClick={() => setSheet("menu")} aria-label="menu"><MoreIcon /></button>
+          </>
+        }
+      />
+      <TeamTotals teams={game.teams} totals={totals} target={BALOOT_TARGET} colors={TEAM_COLORS} />
+
+      {finished && (
+        <GameOver
+          standings={finalOrder.map((i) => ({ name: game.teams[i], score: totals[i], color: TEAM_COLORS[i] }))}
+          winnerCount={totals[0] === totals[1] ? 2 : 1}
+          onShare={() => shareResult(game, lang)}
+          onRematch={() => rematch(game)}
+          onReopen={() => (winner !== null ? reopenGame(game) : unfinishGame(game.id))}
+        />
+      )}
+
+      <ScoreTable
+        columns={game.teams}
+        colors={TEAM_COLORS}
+        rows={rows}
+        labels={labels}
+        penaltyRows={game.rounds.map((r) => r.kind === "penalty")}
+        onRowTap={finished ? undefined : (i) => setSheet({ row: i })}
+      />
+
+      {!finished && (
+        <form className="controls" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+          <div className="control-label">{t("enterPoints")}</div>
+          <div className="row gap">
+            {[0, 1].map((i) => (
+              <label key={i} className="num-field" style={{ ["--team" as string]: TEAM_COLORS[i] }}>
+                <span>{game.teams[i]}</span>
+                <input
+                  ref={i === 0 ? firstInput : undefined}
+                  inputMode="numeric"
+                  pattern="[0-9٠-٩]*"
+                  placeholder="0"
+                  value={inputs[i]}
+                  onChange={(e) => {
+                    const next = [...inputs];
+                    next[i] = e.target.value.replace(/[^0-9٠-٩]/g, "").slice(0, 4);
+                    setInputs(next);
+                  }}
+                />
+              </label>
+            ))}
+          </div>
+          <button type="submit" className="btn primary tall">{t("addScore")}</button>
+        </form>
+      )}
+
+      <Sheet open={sheet === "menu"} onClose={close}>
+        <div className="menu">
+          {!finished && game.penalty > 0 && (
+            <button className="menu-item" onClick={() => setSheet("penalty")}><FlagIcon /> {t("addPenalty")} ({game.penalty})</button>
+          )}
+          {!finished && game.rounds.length > 0 && (
+            <button className="menu-item" onClick={() => setSheet("end")}><FlagIcon /> {t("endGame")}</button>
+          )}
+          <button className="menu-item danger" onClick={() => setSheet("delete")}><TrashIcon /> {t("deleteGame")}</button>
+        </div>
+      </Sheet>
+
+      <Sheet open={sheet === "penalty"} onClose={close} title={`${t("whoPenalty")} (−${game.penalty})`}>
+        <div className="seg two">
+          {([0, 1] as TeamIndex[]).map((i) => (
+            <button key={i} className="seg-btn team on" style={{ ["--team" as string]: TEAM_COLORS[i] }}
+              onClick={() => { addRound<BalootGame>(game.id, { kind: "penalty", team: i, points: game.penalty }); close(); }}>
+              {game.teams[i]}
+            </button>
+          ))}
+        </div>
+        <p className="muted small center">{t("penaltyKoutHint")}</p>
+      </Sheet>
+
+      <ConfirmSheet open={sheet === "undo"} onClose={close} onConfirm={() => removeRound(game.id, game.rounds.length - 1)} message={t("undoQ")} confirmLabel={t("undo")} cancelLabel={t("cancel")} />
+      <ConfirmSheet open={sheet === "end"} onClose={close} onConfirm={() => finishGame(game.id)} message={t("endGameQ")} confirmLabel={t("endGame")} cancelLabel={t("cancel")} />
+      <ConfirmSheet open={sheet === "delete"} onClose={close} danger onConfirm={() => { deleteGame(game.id); navigate({ name: "home" }, true); }} message={t("deleteGameQ")} confirmLabel={t("delete")} cancelLabel={t("cancel")} />
+      <ConfirmSheet
+        open={typeof sheet === "object" && sheet !== null}
+        onClose={close}
+        danger
+        onConfirm={() => typeof sheet === "object" && sheet && removeRound(game.id, sheet.row)}
+        message={typeof sheet === "object" && sheet ? `${t("round")}: ${rows[sheet.row].deltas.map(signed).join(" / ")}\n\n${t("deleteRoundQ")}` : ""}
+        confirmLabel={t("delete")}
+        cancelLabel={t("cancel")}
+      />
+    </div>
+  );
+}
